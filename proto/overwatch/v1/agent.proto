@@ -1,0 +1,32 @@
+// Draft agent protocol. Device identity comes from the mTLS certificate,
+// so no message carries a device id.
+syntax = "proto3";
+
+package overwatch.v1;
+
+option go_package = "overwatch/core/gen/overwatchv1";
+
+service AgentService {
+  rpc Pair(PairRequest) returns (PairResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+}
+
+message PairRequest {
+  uint32 protocol_version = 1;
+  string pairing_code = 2;
+  bytes certificate_signing_request = 3;
+}
+
+message PairResponse {
+  bytes client_certificate = 1;
+}
+
+message HeartbeatRequest {
+  uint32 protocol_version = 1;
+  string agent_version = 2;
+  uint64 sequence = 3;
+}
+
+message HeartbeatResponse {
+  uint32 next_interval_seconds = 1;
+}
