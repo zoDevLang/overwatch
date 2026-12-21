@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +18,17 @@ jobs:
       - run: cmake -S desktop -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Launch check (app must stay open, with no QML errors)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          code=0
+          timeout 10 ./build/overwatch --demo > run.log 2>&1 || code=$?
+          cat run.log
+          test "$code" -eq 124
+          ! grep -E '\.qml:[0-9]+' run.log
 
   core-and-agent:
     runs-on: ubuntu-latest
