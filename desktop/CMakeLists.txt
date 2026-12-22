@@ -6,10 +6,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(OVERWATCH_BUILD_GUI "Build the Qt dashboard" ON)
 
-enable_testing()
-add_executable(device_test tests/device_test.cpp)
-target_include_directories(device_test PRIVATE domain)
-add_test(NAME domain COMMAND device_test)
+if(NOT ANDROID)
+  enable_testing()
+  add_executable(device_test tests/device_test.cpp)
+  target_include_directories(device_test PRIVATE domain)
+  add_test(NAME domain COMMAND device_test)
+endif()
 
 if(OVERWATCH_BUILD_GUI)
   find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
@@ -27,5 +29,6 @@ if(OVERWATCH_BUILD_GUI)
   qt_add_qml_module(overwatch URI Overwatch VERSION 1.0 QML_FILES ${QML_PATHS})
 
   target_link_libraries(overwatch PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
-  set_target_properties(overwatch PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON)
+  set_target_properties(overwatch PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON
+    QT_ANDROID_PACKAGE_NAME org.overwatch.dashboard)
 endif()

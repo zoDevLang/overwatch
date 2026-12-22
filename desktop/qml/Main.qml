@@ -7,8 +7,10 @@ ApplicationWindow {
     id: win
     width: 1200
     height: 760
-    minimumWidth: 800
-    minimumHeight: 520
+    readonly property bool android: Qt.platform.os === "android"
+    readonly property bool compact: width < 720
+    minimumWidth: android ? 0 : 360
+    minimumHeight: android ? 0 : 480
     visible: true
     title: "OVERWATCH"
 
@@ -35,6 +37,14 @@ ApplicationWindow {
         selectedId = ""
     }
 
+    footer: TabBar {
+        visible: win.compact
+        currentIndex: ["devices", "alerts", "settings"].indexOf(win.page)
+        TabButton { text: "Devices"; onClicked: win.show("devices") }
+        TabButton { text: "Alerts (" + backend.pending.length + ")"; onClicked: win.show("alerts") }
+        TabButton { text: "Settings"; onClicked: win.show("settings") }
+    }
+
     Shortcut { sequence: "F11"; onActivated: win.toggleFullScreen() }
     Shortcut { sequence: "Ctrl+F"; onActivated: { win.show("devices"); search.forceActiveFocus() } }
     Shortcut { sequence: "Escape"; onActivated: win.selectedId = "" }
@@ -44,6 +54,7 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
+            visible: !win.compact
             Layout.preferredWidth: 190
             Layout.fillHeight: true
             color: win.panel
@@ -80,6 +91,15 @@ ApplicationWindow {
             Layout.margins: 16
             spacing: 12
 
+            ComboBox {
+                visible: win.compact
+                Layout.fillWidth: true
+                Accessible.name: "Workspace"
+                model: backend.workspaces
+                enabled: count > 0
+                onActivated: { win.selectedId = ""; backend.setWorkspace(currentText); group.currentIndex = 0 }
+            }
+
             Rectangle {
                 visible: backend.demo
                 Layout.fillWidth: true
@@ -115,7 +135,9 @@ ApplicationWindow {
                             }
                         }
                     }
-                    RowLayout {
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: win.compact ? 1 : 3
                         TextField {
                             id: search
                             Layout.fillWidth: true
@@ -186,7 +208,7 @@ ApplicationWindow {
                 ColumnLayout {
                     Label { text: "Settings"; font.pixelSize: 20 }
                     Switch { text: "Dark mode"; checked: win.dark; onToggled: win.dark = checked }
-                    Button { text: "Toggle full screen (F11)"; onClicked: win.toggleFullScreen() }
+                    Button { visible: !win.android; text: "Toggle full screen (F11)"; onClicked: win.toggleFullScreen() }
                     Item { Layout.fillHeight: true }
                 }
             }
