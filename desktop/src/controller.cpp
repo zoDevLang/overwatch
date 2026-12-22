@@ -402,7 +402,8 @@ void Controller::readDiscovery() {
         bool ok = false;
         const QHostAddress sender(dg.senderAddress().toIPv4Address(&ok));
         if (!ok || o.value(QStringLiteral("v")).toInt() != 1 || port < 1 || port > 65535 || !isHex64(fp)) continue;
-        const QString host = sender.toString();
+        // A reply from this same device can show up as 0.0.0.0; use loopback so it is connectable.
+        const QString host = (sender.isNull() || sender == QHostAddress::AnyIPv4) ? QStringLiteral("127.0.0.1") : sender.toString();
         bool known = false;
         for (const QVariant& s : std::as_const(m_servers)) {
             const QVariantMap m = s.toMap();

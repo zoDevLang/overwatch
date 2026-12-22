@@ -92,7 +92,7 @@ ApplicationWindow {
             spacing: 12
 
             ComboBox {
-                visible: win.compact
+                visible: win.compact && (backend.demo || backend.live)
                 Layout.fillWidth: true
                 Accessible.name: "Workspace"
                 model: backend.workspaces
