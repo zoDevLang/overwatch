@@ -6,4 +6,7 @@ sleep 20
 adb exec-out screencap -p > screen.png
 adb logcat -d > logcat.txt
 echo "--- process alive?"; adb shell pidof org.overwatch.dashboard || echo "NOT RUNNING"
-echo "--- crash lines"; grep -E "FATAL|AndroidRuntime|qt\.|QML|qml|Qt A|libc.*Fatal|signal [0-9]+" logcat.txt | head -60
+PID=$(grep "Start proc" logcat.txt | grep overwatch | sed -E 's/.*Start proc ([0-9]+):.*/\1/' | head -1)
+echo "--- app pid $PID"
+echo "--- app log"; awk -v p="$PID" '$3==p' logcat.txt | cut -c1-300 | head -120
+echo "--- crash dumps"; grep -E " DEBUG | F DEBUG|backtrace|Fatal signal|AndroidRuntime" logcat.txt | cut -c1-300 | head -60
