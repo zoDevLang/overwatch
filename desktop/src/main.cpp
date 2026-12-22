@@ -10,13 +10,7 @@ int main(int argc, char* argv[]) {
     QGuiApplication::setApplicationName(QStringLiteral("OVERWATCH"));
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
 
-    // Phones cannot pass --demo, and there is no server connection yet, so Android starts in demo mode.
-#ifdef Q_OS_ANDROID
-    const bool demo = true;
-#else
-    const bool demo = application.arguments().contains(QStringLiteral("--demo"));
-#endif
-    Controller controller(demo);
+    Controller controller(application.arguments().contains(QStringLiteral("--demo")));
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &controller);

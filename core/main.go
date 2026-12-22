@@ -3,9 +3,11 @@ package main
 
 import (
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -113,18 +115,47 @@ func newHandler(reg *Registry, adminToken string) http.Handler {
 	return mux
 }
 
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
 func main() {
 	adminToken := os.Getenv("OVERWATCH_ADMIN_TOKEN")
 	if len(adminToken) < 32 {
 		log.Fatal("set OVERWATCH_ADMIN_TOKEN to a random value of at least 32 characters")
 	}
-	// Loopback only until TLS exists.
+	addr := env("OVERWATCH_ADDR", "0.0.0.0:8440")
+	_, portText, err := net.SplitHostPort(addr)
+	port, perr := strconv.Atoi(portText)
+	if err != nil || perr != nil {
+		log.Fatalf("bad OVERWATCH_ADDR %q", addr)
+	}
+	cert, err := loadOrCreateCert(env("OVERWATCH_DATA", "data"))
+	if err != nil {
+		log.Fatalf("certificate: %v", err)
+	}
+	fp := fingerprint(cert)
+	log.Printf("TLS fingerprint (SHA-256): %s", prettyFingerprint(fp))
+	log.Printf("Enter this fingerprint in the dashboard to trust this server.")
+
+	host, _ := os.Hostname()
+	if pc, err := net.ListenPacket("udp4", env("OVERWATCH_DISCOVERY_ADDR", ":8441")); err == nil {
+		go serveDiscovery(pc, discoveryReply(host, port, fp))
+	} else {
+		log.Printf("LAN discovery disabled: %v", err)
+	}
+
 	srv := &http.Server{
-		Addr:              "127.0.0.1:8440",
+		Addr:              addr,
 		Handler:           newHandler(NewRegistry(time.Now), adminToken),
+		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
 	}
-	log.Printf("overwatch-core listening on %s", srv.Addr)
-	log.Fatal(srv.ListenAndServe())
+	log.Printf("overwatch-core listening on https://%s", addr)
+	log.Fatal(srv.ListenAndServeTLS("", ""))
 }

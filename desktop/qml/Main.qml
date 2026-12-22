@@ -108,6 +108,20 @@ ApplicationWindow {
                 Label { anchors.centerIn: parent; color: "white"; text: "DEMONSTRATION DATA - these devices are not real. Edits are not saved." }
             }
 
+            Rectangle {
+                visible: backend.error !== ""
+                Layout.fillWidth: true
+                implicitHeight: errorText.implicitHeight + 12
+                color: "#8b1a1a"
+                Label { id: errorText; anchors.fill: parent; anchors.margins: 6; wrapMode: Text.WordWrap; color: "white"; textFormat: Text.PlainText; text: backend.error }
+            }
+
+            ConnectPage {
+                visible: !backend.demo && !backend.live
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+
             ProfilePage {
                 visible: win.selectedId !== ""
                 Layout.fillWidth: true
@@ -117,7 +131,7 @@ ApplicationWindow {
             }
 
             StackLayout {
-                visible: win.selectedId === ""
+                visible: win.selectedId === "" && (backend.demo || backend.live)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex: ["devices", "alerts", "settings"].indexOf(win.page)
@@ -181,7 +195,7 @@ ApplicationWindow {
                             visible: grid.count === 0
                             color: win.muted
                             text: backend.demo ? "No devices match these filters."
-                                               : "No devices. Server connection is not implemented yet. Start with --demo to preview the interface."
+                                               : "No devices yet. Create a pairing code in Settings. Agent pairing is not available yet."
                         }
                     }
                 }
@@ -196,6 +210,7 @@ ApplicationWindow {
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
+                            textFormat: Text.PlainText
                             text: modelData.name + "\n" + modelData.category + " - " + modelData.property + ": "
                                   + modelData.previous + " → " + modelData.current
                         }
@@ -209,6 +224,21 @@ ApplicationWindow {
                     Label { text: "Settings"; font.pixelSize: 20 }
                     Switch { text: "Dark mode"; checked: win.dark; onToggled: win.dark = checked }
                     Button { visible: !win.android; text: "Toggle full screen (F11)"; onClicked: win.toggleFullScreen() }
+                    Button { visible: backend.live; text: "Create pairing code"; onClicked: backend.newPairingCode() }
+                    Label {
+                        id: codeLabel
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                    }
+                    Connections {
+                        target: backend
+                        function onPairingCode(code) {
+                            codeLabel.text = "Pairing code: " + code + "\nValid for 10 minutes, single use. The agent that uses it is not built yet."
+                        }
+                    }
+                    Button { visible: backend.live || backend.demo; text: backend.live ? "Disconnect from server" : "Leave demo"; onClicked: backend.disconnectServer() }
                     Item { Layout.fillHeight: true }
                 }
             }

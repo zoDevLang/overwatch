@@ -28,7 +28,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
-        Label { Layout.fillWidth: true; text: card.name; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+        Label { Layout.fillWidth: true; textFormat: Text.PlainText; text: card.name; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
         Label { text: card.type }
         RowLayout {
             Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 5; color: card.statusColor }

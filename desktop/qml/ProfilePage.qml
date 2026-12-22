@@ -48,6 +48,7 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
                 text: modelData.property + ": " + modelData.previous + " → " + modelData.current
             }
             Label { visible: modelData.acknowledged; text: "Acknowledged" }
