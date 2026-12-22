@@ -10,3 +10,4 @@ PID=$(grep "Start proc" logcat.txt | grep overwatch | sed -E 's/.*Start proc ([0
 echo "--- app pid $PID"
 echo "--- app log"; awk -v p="$PID" '$3==p' logcat.txt | cut -c1-300 | head -120
 echo "--- crash dumps"; grep -E " DEBUG | F DEBUG|backtrace|Fatal signal|AndroidRuntime" logcat.txt | cut -c1-300 | head -60
+pidof_out=$(adb shell pidof org.overwatch.dashboard); test -n "$pidof_out" || { echo "APP CRASHED ON LAUNCH"; exit 1; }

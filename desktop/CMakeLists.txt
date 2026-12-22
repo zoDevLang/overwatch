@@ -15,7 +15,7 @@ endif()
 
 if(OVERWATCH_BUILD_GUI)
   find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
-  qt_standard_project_setup()
+  qt_standard_project_setup(REQUIRES 6.5)
 
   qt_add_executable(overwatch src/main.cpp src/controller.hpp src/controller.cpp)
   target_include_directories(overwatch PRIVATE domain src)
