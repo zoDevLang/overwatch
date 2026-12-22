@@ -76,7 +76,19 @@ jobs:
             -DANDROID_SDK_ROOT="$ANDROID_HOME" \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build-android --target apk
+      - name: Sign APK with a throwaway debug key
+        run: |
+          APK=$(find build-android -name '*.apk' | head -1)
+          echo "built: $APK"
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+            -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OVERWATCH debug"
+          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          "$TOOLS/zipalign" -f -p 4 "$APK" aligned.apk
+          "$TOOLS/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --out overwatch-signed.apk aligned.apk
+          "$TOOLS/apksigner" verify --verbose overwatch-signed.apk
+          "$TOOLS/aapt2" dump badging overwatch-signed.apk | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: overwatch-android-debug-apk
-          path: build-android/**/*.apk
+          path: overwatch-signed.apk
