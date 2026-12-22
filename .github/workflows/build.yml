@@ -150,3 +150,19 @@ jobs:
           path: |
             logcat.txt
             screen.png
+
+  core-phone:
+    # Static server binary for Termux on 64-bit Android phones.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../overwatch-core-arm64 .
+        working-directory: core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overwatch-core-termux-arm64
+          path: overwatch-core-arm64
