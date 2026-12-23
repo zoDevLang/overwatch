@@ -2,7 +2,12 @@
 adb install -r app.apk
 adb logcat -c
 adb shell am start -n org.overwatch.dashboard/org.qtproject.qt.android.bindings.QtActivity
-sleep 20
+for i in $(seq 1 45); do
+  sleep 2
+  adb logcat -d > logcat.txt
+  grep -q "TLS supported" logcat.txt && break
+done
+sleep 5
 adb exec-out screencap -p > screen.png
 adb logcat -d > logcat.txt
 echo "--- process alive?"; adb shell pidof org.overwatch.dashboard || echo "NOT RUNNING"
