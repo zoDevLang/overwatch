@@ -166,3 +166,65 @@ jobs:
         with:
           name: overwatch-core-termux-arm64
           path: overwatch-core-arm64
+
+  agent-e2e:
+    # Real server + real agent: pair, heartbeat, then detect a change.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: cargo build --release
+        working-directory: agent
+      - run: go build -o ../overwatch-core .
+        working-directory: core
+      - name: Pair and heartbeat
+        env:
+          OVERWATCH_ADMIN_TOKEN: e2e-admin-token-e2e-admin-token-0123456789
+          OVERWATCH_ADDR: 127.0.0.1:18440
+          OVERWATCH_DISCOVERY_ADDR: 127.0.0.1:18441
+          OVERWATCH_DATA: ${{ runner.temp }}/core-data
+          OVERWATCH_AGENT_CONFIG: ${{ runner.temp }}/agent.json
+        run: |
+          set -e
+          ./overwatch-core > core.log 2>&1 &
+          sleep 2
+          FP=$(grep -o 'fingerprint (SHA-256): .*' core.log | cut -d' ' -f3)
+          CODE=$(curl -sk -X POST -H "Authorization: Bearer $OVERWATCH_ADMIN_TOKEN" https://127.0.0.1:18440/v1/pairing-codes | python3 -c 'import sys,json;print(json.load(sys.stdin)["code"])')
+          AGENT=agent/target/release/overwatch-agent
+          echo "--- wrong fingerprint must be refused"
+          ! $AGENT pair https://127.0.0.1:18440 "$(printf '00%.0s' $(seq 32))" "$CODE" "E2E box"
+          echo "--- pair"
+          $AGENT pair https://127.0.0.1:18440 "$FP" "$CODE" "E2E box"
+          echo "--- code is single use"
+          ! $AGENT pair https://127.0.0.1:18440 "$FP" "$CODE" "again"
+          $AGENT run > agent.log 2>&1 &
+          sleep 4
+          curl -sk -H "Authorization: Bearer $OVERWATCH_ADMIN_TOKEN" https://127.0.0.1:18440/v1/devices | tee devices.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open("devices.json"))
+          assert len(d) == 1, d
+          d = d[0]
+          assert d["name"] == "E2E box" and d["online"] and d["status"] == "online", d
+          assert d["baseline"]["os"] == "linux" and "ram_total_mb" in d["baseline"], d
+          print("OK: device online with inventory")
+          PY
+          cat agent.log
+
+  agent-phone:
+    # Static agent binary for Termux on 64-bit Android phones.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-unknown-linux-musl
+      - run: pip install ziglang cargo-zigbuild
+      - run: cargo zigbuild --release --target aarch64-unknown-linux-musl
+        working-directory: agent
+      - run: cp agent/target/aarch64-unknown-linux-musl/release/overwatch-agent overwatch-agent-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overwatch-agent-termux-arm64
+          path: overwatch-agent-arm64

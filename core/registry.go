@@ -114,6 +114,14 @@ func (r *Registry) Heartbeat(token string, inventory map[string]string) error {
 	if !ok {
 		return errBadToken
 	}
+	if len(inventory) > 64 {
+		return errBadInput
+	}
+	for k, v := range inventory {
+		if len(k) > 64 || len(v) > 256 {
+			return errBadInput
+		}
+	}
 	d.LastSeen = r.now()
 	if len(inventory) == 0 {
 		return nil

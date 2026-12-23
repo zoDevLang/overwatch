@@ -94,3 +94,15 @@ func TestExpiredPairingCode(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestHeartbeatRejectsOversizedInventory(t *testing.T) {
+	reg := NewRegistry(time.Now)
+	code := reg.NewPairingCode()
+	_, token, err := reg.Pair(code, "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.Heartbeat(token, map[string]string{"k": strings.Repeat("v", 300)}); err != errBadInput {
+		t.Fatal("oversized value accepted:", err)
+	}
+}
