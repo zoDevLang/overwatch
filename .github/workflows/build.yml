@@ -1,5 +1,13 @@
 name: build
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, for example 0.1.0 (empty = build only)'
+        required: false
+        default: ''
 permissions:
   contents: read
 
@@ -154,6 +162,8 @@ jobs:
   core-phone:
     # Static server binary for Termux on 64-bit Android phones.
     runs-on: ubuntu-latest
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -164,7 +174,7 @@ jobs:
         working-directory: core
       - name: Build Termux .deb
         run: |
-          V=0.1.0; case "$GITHUB_REF" in refs/tags/v*) V="${GITHUB_REF_NAME#v}";; esac
+          V="${INPUT_VERSION:-0.1.0}"
           P=pkg/overwatch-core; B=$P/data/data/com.termux/files/usr/bin
           mkdir -p "$P/DEBIAN" "$B"
           install -m755 overwatch-core-arm64 "$B/overwatch-core"
@@ -230,6 +240,8 @@ jobs:
   agent-phone:
     # Static agent binary for Termux on 64-bit Android phones.
     runs-on: ubuntu-latest
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
       - run: rustup target add aarch64-unknown-linux-musl
@@ -239,7 +251,7 @@ jobs:
       - run: cp agent/target/aarch64-unknown-linux-musl/release/overwatch-agent overwatch-agent-arm64
       - name: Build Termux .deb
         run: |
-          V=0.1.0; case "$GITHUB_REF" in refs/tags/v*) V="${GITHUB_REF_NAME#v}";; esac
+          V="${INPUT_VERSION:-0.1.0}"
           P=pkg/overwatch-agent; B=$P/data/data/com.termux/files/usr/bin
           mkdir -p "$P/DEBIAN" "$B"
           install -m755 overwatch-agent-arm64 "$B/overwatch-agent"
@@ -255,7 +267,7 @@ jobs:
             overwatch-agent_*.deb
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
     needs: [core-phone, agent-phone, android, core-and-agent, agent-e2e, android-emulator, desktop]
     runs-on: ubuntu-latest
     permissions:
@@ -267,7 +279,9 @@ jobs:
       - name: Publish release with plain download files
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
+          echo "$INPUT_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
           mkdir out
           cp dl/overwatch-core-termux-arm64/*.deb dl/overwatch-agent-termux-arm64/*.deb out/
           cp dl/overwatch-android-debug-apk/overwatch-signed.apk out/overwatch-dashboard-android.apk
@@ -279,4 +293,4 @@ jobs:
           3. Run the server: overwatch-server   (prints the admin token and fingerprint)
           Early test build. Debug-signed APK. The server keeps data in memory only.
           EOF
-          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "OVERWATCH $GITHUB_REF_NAME" --notes-file notes.md --prerelease
+          gh release create "v$INPUT_VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "OVERWATCH v$INPUT_VERSION" --notes-file notes.md --prerelease
